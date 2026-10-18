@@ -4,16 +4,13 @@ import time
 import threading
 import uvicorn
 import requests
-from pydantic import BaseModel
+import subprocess
+import json
 app = FastAPI(title="Apex-Edge Worker")
 
-MASTER_IP = ""
-MASTER_PORT = 8000
+MASTER_IP = "192.168.0.113"
+MASTER_PORT = 8880
 
-class WorkloadRequest(BaseModel):
-    source_node: str
-    workload_id: str
-    data: str
 
 worker_status = {
     "node": "sandeep-victus",
@@ -117,33 +114,55 @@ def send_telemetry():
 
 
 
+# @app.get("/runningContainers")
+# async def getcontainers():
+#    arryContainer = []
+#    res = await get_running_docker_containers()
+#    for container in res:
+#         print(container["Names"])
+#         arryContainer.append(container["Names"])
+    
+#     return arryContainer
 
-@app.post("/offload")
-def receive_offload(data: WorkloadRequest):
 
-    print(
-        f"[OFFLOAD] Received {data.workload_id} "
-        f"from {data.source_node}"
-    )
 
-    print(
-        f"[OFFLOAD] Processing: {data.data}"
-    )
 
-    result = {
-        "message": f"Processed {data.data}",
-        "worker": worker_status["node"],
-        "workload_id": data.workload_id
-    }
+@app.get("/runningContainers")
+def getcontainers():
+    try:
+        result = subprocess.run(
+            ["docker", "ps", "--format", "{{json .}}"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10
+        )
 
-    print(
-        f"[OFFLOAD] Completed {data.workload_id}"
-    )
+        containers = []
 
-    return {
-        "status": "completed",
-        "result": result
-    }
+        for line in result.stdout.splitlines():
+            if line.strip():
+                container = json.loads(line)
+                containers.append(container["Names"])
+
+        return {"containers": containers}
+
+    except subprocess.CalledProcessError as e:
+        return {
+            "error": "Docker command failed",
+            "details": e.stderr
+        }
+
+    except FileNotFoundError:
+        return {"error": "Docker CLI was not found"}
+
+    except subprocess.TimeoutExpired:
+        return {"error": "Docker command timed out"}
+
+
+
+
+
 
 
 
@@ -165,6 +184,15 @@ def health():
 @app.get("/telemetry")
 def telemetry():
     return worker_status
+
+
+
+
+
+
+
+
+
 
 
 if __name__ == "__main__":
