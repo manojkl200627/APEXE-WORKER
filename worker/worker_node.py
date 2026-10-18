@@ -114,18 +114,6 @@ def send_telemetry():
 
 
 
-# @app.get("/runningContainers")
-# async def getcontainers():
-#    arryContainer = []
-#    res = await get_running_docker_containers()
-#    for container in res:
-#         print(container["Names"])
-#         arryContainer.append(container["Names"])
-    
-#     return arryContainer
-
-
-
 
 @app.get("/runningContainers")
 def getcontainers():
