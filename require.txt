@@ -1,0 +1,4 @@
+opencv-python 
+python-socketio[client]
+fastapi
+uvicorn
