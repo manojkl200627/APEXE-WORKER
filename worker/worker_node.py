@@ -8,12 +8,12 @@ import subprocess
 import json
 app = FastAPI(title="Apex-Edge Worker")
 
-MASTER_IP = "192.168.0.113"
+MASTER_IP = "10.72.126.241"
 MASTER_PORT = 8880
 
 
 worker_status = {
-    "node": "sandeep-victus",
+    "node": "srivatsa-lap",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,

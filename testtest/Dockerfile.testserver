@@ -1,0 +1,7 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY require.txt .
+RUN pip install --no-cache-dir -r require.txt
+COPY serversend.py .
+EXPOSE 9990
+CMD ["python", "-u", "serversend.py"]
