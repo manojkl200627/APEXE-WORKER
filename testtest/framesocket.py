@@ -4,7 +4,7 @@ import socketio
 import time
 
 # Change this to the IP of the machine running your Socket.IO server
-SERVER_URL = "http://testserver:9990"
+SERVER_URL = "http://primary-test-server:9990"
 
 sio = socketio.Client(
     reconnection=True,
