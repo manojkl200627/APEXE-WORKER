@@ -37,67 +37,156 @@ def assignprimary(typework : str):
             serviceB= "primary-sender"
         else:
             return {"status":"fail","reason":"not is list"}
-        docker_command1 = (
-            f"docker run --name  {serviceA} "
-            "--network primaryapexnetwork "
-            "-p 9990:9990 "
-            "--restart unless-stopped "
-            f"{serviceA}"
-        )
-        docker_command2 = (
-    "echo \"$DISPLAY\"; "
-    "xhost +local:docker; "
-        )
-        docker_command3 = (
-            "docker run -it "
-                f"--name {serviceB} "
-                "--network primaryapexnetwork "
-                "--device=/dev/video0:/dev/video0 "
-                '--group-add "$(getent group video | cut -d: -f3)" '
-                "--restart unless-stopped "
-                f"{serviceB}"
+
+
+        docker_command1 = ""
+        docker_command2 = ""
+        docker_command3 = ""
+
+        if(typework=="camera"):
+            docker_command1 = (
+                        f"docker run --name  {serviceA} "
+                        "--network primaryapexnetwork "
+                        "-p 9990:9990 "
+                        "--restart unless-stopped "
+                        f"{serviceA}"
+                    )
+            docker_command2 = (
+                "echo \"$DISPLAY\"; "
+                "xhost +local:docker; "
+                    )
+            docker_command3 = (
+                        "docker run -it "
+                            f"--name {serviceB} "
+                            "--network primaryapexnetwork "
+                            "--device=/dev/video0:/dev/video0 "
+                            '--group-add "$(getent group video | cut -d: -f3)" '
+                            "--restart unless-stopped "
+                            f"{serviceB}"
+                        
+                    )
             
-        )
-
-
-        subprocess.Popen([
-            "gnome-terminal",
-             "--title=Primary Sender",
-               "--",
-            "bash", "-lc",
-            docker_command1 + "; echo 'Container command finished'; exec bash"
-        ])
-        time.sleep(5)
-        subprocess.Popen([
-                    "gnome-terminal",
-                     "--title=Primary Sender",
-                       "--",
-                    "bash", "-lc",
-                    docker_command2 + "; echo 'Container command finished'; exec bash"
-                ])
-        time.sleep(5)
-        subprocess.Popen([
-                            "gnome-terminal",
-                             "--title=Primary Sender",
-                               "--",
-                            "bash", "-lc",
-                            docker_command3 + "; echo 'Container command finished'; exec bash"
-                        ])
+            
+            subprocess.Popen([
+                        "gnome-terminal",
+                         "--title=Primary Sender",
+                           "--",
+                        "bash", "-lc",
+                        docker_command1 + "; echo 'Container command finished'; exec bash"
+                    ])
+            time.sleep(5)
+            subprocess.Popen([
+                                "gnome-terminal",
+                                 "--title=Primary Sender",
+                                   "--",
+                                "bash", "-lc",
+                                docker_command2 + "; echo 'Container command finished'; exec bash"
+                            ])
+            time.sleep(5)
+            subprocess.Popen([
+                                        "gnome-terminal",
+                                         "--title=Primary Sender",
+                                           "--",
+                                        "bash", "-lc",
+                                        docker_command3 + "; echo 'Container command finished'; exec bash"
+                                    ])
+                    
+            
+            PRIMARY_WORK.append(typework)
+            
+            return { "status": "success",
+                        "message": "Terminal opened and Docker command launched",
+                        "PRIMARY_WORK": PRIMARY_WORK}
+        else:
+            return {"success":"fail"}
+            
         
-
-        PRIMARY_WORK.append(typework)
-
-        return { "status": "success",
-            "message": "Terminal opened and Docker command launched",
-            "PRIMARY_WORK": PRIMARY_WORK}
 
     except Exception as e:
         return {"error": str(e)}
+
+
+
+
+
+######################################################################################
+
+
+
+
+
 
 @app.get("/subworkset/{subwork}")
 def assignsubwork(subwork : str):
     if(len(PROXY_WORK)>0):
         return {f"status":"already working","working":{PROXY_WORK}}
+    # if(subwork == PRIMARY_WORK[0]):
+    #     return {"status":"fail","reason":"already running as primary it may conflict the primary work sorry!"}
+    servixA = ""
+    servixB = ""
+    if(subwork == "camera2"):
+        servixA = "primary-server2"
+        servixB = "primar-sender2"
+        docker_command1 = (
+                                f"docker run --name  {servixA} "
+                                "--network primaryapexnetwork "
+                                "-p 9992:9992 "
+                                "--restart unless-stopped "
+                                f"{servixA}"
+                            )
+        docker_command2 = (
+                        "echo \"$DISPLAY\"; "
+                        "xhost +local:docker; "
+                            )
+        docker_command3 = (
+                                "docker run -it "
+                                    f"--name {servixB} "
+                                    "--network primaryapexnetwork "
+                                    "--device=/dev/video0:/dev/video0 "
+                                    '--group-add "$(getent group video | cut -d: -f3)" '
+                                    "--restart unless-stopped "
+                                    f"{servixB}"
+                                
+                            )
+                    
+                    
+        subprocess.Popen([
+                                "gnome-terminal",
+                                 "--title=Primary Sender",
+                                   "--",
+                                "bash", "-lc",
+                                docker_command1 + "; echo 'Container command finished'; exec bash"
+                            ])
+        time.sleep(5)
+        subprocess.Popen([
+                                        "gnome-terminal",
+                                         "--title=Primary Sender",
+                                           "--",
+                                        "bash", "-lc",
+                                        docker_command2 + "; echo 'Container command finished'; exec bash"
+                                    ])
+        time.sleep(5)
+        subprocess.Popen([
+                                                "gnome-terminal",
+                                                 "--title=Primary Sender",
+                                                   "--",
+                                                "bash", "-lc",
+                                                docker_command3 + "; echo 'Container command finished'; exec bash"
+                                            ])
+                            
+                    
+        PRIMARY_WORK.append(subwork)
+                    
+        return { "status": "success",
+                                "message": "Terminal opened and Docker command launched",
+                                "PRIMARY_WORK": PROXY_WORK}
+
+    else:
+        return {"status":"fail","reason":"not is list"}
+
+
+
+
     
 
 
@@ -232,7 +321,13 @@ def getcontainers():
 
 
 
+@app.get("/getprimarywork")
+def getprimarywork():
+    return {"working":PRIMARY_WORK}
 
+@app.get("/getsubwork")
+def getsubwork():
+    return {"working":PROXY_WORK}
 
 
 
