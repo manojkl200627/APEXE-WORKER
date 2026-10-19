@@ -13,13 +13,96 @@ MASTER_PORT = 8880
 
 
 worker_status = {
-    "node": "srivatsa-lap",
+    "node": "sandeep-lap",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,
     "workload": "LOW",
     "health": "HEALTHY"
 }
+
+
+PRIMARY_WORK = []
+PROXY_WORK = []
+
+@app.get("/assignprimary/{typework}")
+def assignprimary(typework : str):
+    if(len(PRIMARY_WORK) != 0):
+        return {f"status":"already working","working":{PRIMARY_WORK}}
+    try:
+        serviceA =""
+        serviceB =""
+        if(typework=="camera"):
+            serviceA= "primary-server"
+            serviceB= "primary-sender"
+        else:
+            return {"status":"fail","reason":"not is list"}
+        docker_command1 = (
+            f"docker run --name  {serviceA} "
+            "--network primaryapexnetwork "
+            "-p 9990:9990 "
+            "--restart unless-stopped "
+            f"{serviceA}"
+        )
+        docker_command2 = (
+    "echo \"$DISPLAY\"; "
+    "xhost +local:docker; "
+        )
+        docker_command3 = (
+            "docker run -it "
+                f"--name {serviceB} "
+                "--network primaryapexnetwork "
+                "--device=/dev/video0:/dev/video0 "
+                '--group-add "$(getent group video | cut -d: -f3)" '
+                "--restart unless-stopped "
+                f"{serviceB}"
+            
+        )
+
+
+        subprocess.Popen([
+            "gnome-terminal",
+             "--title=Primary Sender",
+               "--",
+            "bash", "-lc",
+            docker_command1 + "; echo 'Container command finished'; exec bash"
+        ])
+        time.sleep(5)
+        subprocess.Popen([
+                    "gnome-terminal",
+                     "--title=Primary Sender",
+                       "--",
+                    "bash", "-lc",
+                    docker_command2 + "; echo 'Container command finished'; exec bash"
+                ])
+        time.sleep(5)
+        subprocess.Popen([
+                            "gnome-terminal",
+                             "--title=Primary Sender",
+                               "--",
+                            "bash", "-lc",
+                            docker_command3 + "; echo 'Container command finished'; exec bash"
+                        ])
+        
+
+        PRIMARY_WORK.append(typework)
+
+        return { "status": "success",
+            "message": "Terminal opened and Docker command launched",
+            "PRIMARY_WORK": PRIMARY_WORK}
+
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.get("/subworkset/{subwork}")
+def assignsubwork(subwork : str):
+    if(len(PROXY_WORK)>0):
+        return {f"status":"already working","working":{PROXY_WORK}}
+    
+
+
+
+
 
 
 def get_temperature():
