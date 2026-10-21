@@ -6,10 +6,11 @@ import uvicorn
 import requests
 import subprocess
 import json
+import os
 app = FastAPI(title="Apex-Edge Worker")
 
 MASTER_IP = "10.72.126.241"
-MASTER_PORT = 8880
+MASTER_PORT = 4220
 
 
 worker_status = {
@@ -25,85 +26,111 @@ worker_status = {
 PRIMARY_WORK = []
 PROXY_WORK = []
 
-@app.get("/assignprimary/{typework}")
-def assignprimary(typework : str):
+
+
+
+def open_docker_terminal(title, command):
+    subprocess.Popen([
+        "gnome-terminal",
+        "--title", title,
+        "--",
+        "bash", "-lc",
+        f'{command}; echo; '
+        'echo "Command finished. Press Enter to close."; '
+        'read'
+    ])
+
+
+@app.get("/assignprimary/type/{typework}/ip/{ipaddress}")
+def assignprimary(typework : str,ipaddress : str):
     if(len(PRIMARY_WORK) != 0):
         return {f"status":"already working","working":{PRIMARY_WORK}}
     try:
-        serviceA =""
-        serviceB =""
-        if(typework=="camera"):
-            serviceA= "primary-server"
-            serviceB= "primary-sender"
-        else:
-            return {"status":"fail","reason":"not is list"}
 
+        if(typework=="security-camera"):
 
-        docker_command1 = ""
-        docker_command2 = ""
-        docker_command3 = ""
+            urlIp = f"http://{ipaddress}:8880"
+            serviceA = "model-one-server"
+            serviceB = "model-one-primary-camera"
+            serviceC = "model-one-primary-analyzer"
 
-        if(typework=="camera"):
+            docker_commond_null = (
+                    "echo \"$DISPLAY\"; "
+                    "xhost +local:docker; "
+            )
+
             docker_command1 = (
                         f"docker run --name  {serviceA} "
-                        "--network primaryapexnetwork "
-                        "-p 9990:9990 "
+                        "-p 8880:8880 "
                         "--restart unless-stopped "
-                        f"{serviceA}"
+                        f"{serviceA} "
                     )
             docker_command2 = (
-                "echo \"$DISPLAY\"; "
-                "xhost +local:docker; "
-                    )
-            docker_command3 = (
                         "docker run -it "
-                            f"--name {serviceB} "
-                            "--network primaryapexnetwork "
-                            "--device=/dev/video0:/dev/video0 "
-                            '--group-add "$(getent group video | cut -d: -f3)" '
-                            "--restart unless-stopped "
-                            f"{serviceB}"
-                        
-                    )
-            
-            
-            subprocess.Popen([
-                        "gnome-terminal",
-                         "--title=Primary Sender",
-                           "--",
-                        "bash", "-lc",
-                        docker_command1 + "; echo 'Container command finished'; exec bash"
-                    ])
-            time.sleep(5)
+                        f"--name {serviceB} "
+                        f"-e SERVER={urlIp} "
+                        "--device=/dev/video0:/dev/video0 "
+                        "--restart unless-stopped "
+                        f"{serviceB} "
+            )
+            docker_command3 = (
+                "docker run -it "
+                f"--name {serviceC} "
+                f"-e SERVER={urlIp} "
+                "-v $(pwd)/snapshots:/app/snapshots "
+                f"--restart unless-stopped {serviceC} "
+            )
             subprocess.Popen([
                                 "gnome-terminal",
-                                 "--title=Primary Sender",
-                                   "--",
-                                "bash", "-lc",
-                                docker_command2 + "; echo 'Container command finished'; exec bash"
-                            ])
+                                "--title=start-up",
+                                             "--",
+                                            "bash", "-lc",
+                                            docker_commond_null + "; echo 'Container command finished'; exec bash"
+                                        ])
+            open_docker_terminal(
+                "security-camera model-one-server",
+                    docker_command1
+            )
+
             time.sleep(5)
-            subprocess.Popen([
-                                        "gnome-terminal",
-                                         "--title=Primary Sender",
-                                           "--",
-                                        "bash", "-lc",
-                                        docker_command3 + "; echo 'Container command finished'; exec bash"
-                                    ])
-                    
-            
-            PRIMARY_WORK.append(typework)
-            
+
+            open_docker_terminal(
+                "security-camera model-one-primary-camera",
+                docker_command2
+            )
+
+            time.sleep(5)
+
+            open_docker_terminal(
+            "security-camera model-one-primary-analyzer",
+            docker_command3
+            )
+
+            PRIMARY_WORK.append({"typework":typework,"ip":ipaddress})
+                        
             return { "status": "success",
-                        "message": "Terminal opened and Docker command launched",
-                        "PRIMARY_WORK": PRIMARY_WORK}
-        else:
-            return {"success":"fail"}
+                     "message": "Terminal opened and Docker command launched",
+                     "PRIMARY_WORK": PRIMARY_WORK}
             
-        
+        else:
+            return {"status":"fail","reason":"not is list"}    
 
     except Exception as e:
         return {"error": str(e)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
