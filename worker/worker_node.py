@@ -14,7 +14,7 @@ MASTER_PORT = 4220
 
 
 worker_status = {
-    "node": "sandeep-lap",
+    "node": "srivatsa-lap",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,
@@ -29,16 +29,52 @@ PROXY_WORK = []
 
 
 
+# def open_docker_terminal(title, command):
+#     subprocess.Popen([
+#         "gnome-terminal",
+#         "--title", title,
+#         "--",
+#         "bash", "-lc",
+#         f'{command}; echo; '
+#         'echo "Command finished. Press Enter to close."; '
+#         'read'
+#     ])
+
+
 def open_docker_terminal(title, command):
-    subprocess.Popen([
-        "gnome-terminal",
-        "--title", title,
-        "--",
-        "bash", "-lc",
-        f'{command}; echo; '
-        'echo "Command finished. Press Enter to close."; '
-        'read'
-    ])
+    env = os.environ.copy()
+
+    # Prevent incompatible libraries inherited from Conda/Snap
+    # from interfering with the desktop terminal.
+    for key in (
+        "GTK_PATH",
+        "GIO_MODULE_DIR",
+        "LD_LIBRARY_PATH",
+        "LD_PRELOAD",
+    ):
+        env.pop(key, None)
+
+    shell_script = (
+        f"{command}\n"
+        'status=$?\n'
+        'echo "Command finished with exit code: $status"\n'
+        'read -r -p "Press Enter to close..."'
+    )
+
+    return subprocess.Popen(
+        [
+            "/usr/bin/gnome-terminal",
+            "--window",
+            f"--title={title}",
+            "--",
+            "bash",
+            "-lc",
+            shell_script,
+        ],
+        env=env,
+        start_new_session=True,
+    )
+
 
 
 @app.get("/assignprimary/type/{typework}/ip/{ipaddress}")
@@ -54,10 +90,10 @@ def assignprimary(typework : str,ipaddress : str):
             serviceB = "model-one-primary-camera"
             serviceC = "model-one-primary-analyzer"
 
-            docker_commond_null = (
-                    "echo \"$DISPLAY\"; "
-                    "xhost +local:docker; "
-            )
+            # docker_commond_null = (
+            #         "echo \"$DISPLAY\"; "
+            #         "xhost +local:docker; "
+            # )
 
             docker_command1 = (
                         f"docker run --name  {serviceA} "
@@ -80,13 +116,13 @@ def assignprimary(typework : str,ipaddress : str):
                 "-v $(pwd)/snapshots:/app/snapshots "
                 f"--restart unless-stopped {serviceC} "
             )
-            subprocess.Popen([
-                                "gnome-terminal",
-                                "--title=start-up",
-                                             "--",
-                                            "bash", "-lc",
-                                            docker_commond_null + "; echo 'Container command finished'; exec bash"
-                                        ])
+            # subprocess.Popen([
+            #                     "gnome-terminal",
+            #                     "--title=start-up",
+            #                                  "--",
+            #                                 "bash", "-lc",
+            #                                 docker_commond_null + "; echo 'Container command finished'; exec bash"
+            #                             ])
             open_docker_terminal(
                 "security-camera model-one-server",
                     docker_command1
