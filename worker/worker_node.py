@@ -7,14 +7,66 @@ import requests
 import subprocess
 import json
 import os
+import socketio
+import asyncio
+
+
+
+
+
 app = FastAPI(title="Apex-Edge Worker")
+
+sio = socketio.AsyncServer(
+    async_mode="asgi",
+    cors_allowed_origins="*"
+)
+
+app_sio = socketio.ASGIApp(sio, other_asgi_app=app)
+
+
+
+
+
+
+
+
+
+
+
+
+
+@sio.event
+async def connect(sid, environ, auth=None):
+    print(f"Client connected: {sid}")
+
+
+
+@sio.event
+async def disconnect(sid, reason=None):
+    print(f"Client disconnected: {sid}")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 MASTER_IP = "10.72.126.241"
 MASTER_PORT = 4220
 
 
 worker_status = {
-    "node": "srivatsa-lap",
+    "node": "sandeep-lap",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,
@@ -25,6 +77,40 @@ worker_status = {
 
 PRIMARY_WORK = []
 PROXY_WORK = []
+STOPED_WORKS = []
+
+
+
+
+
+
+async def track_proxy_work():
+    while True:
+        successrate = len(STOPED_WORKS) != 0
+
+        payload = {
+            "success": successrate,
+            "dataa": PROXY_WORK
+        }
+
+        try:
+            await sio.emit("proxyworkdetected", payload)
+            print("[SOCKET.IO] Sent:", payload)
+        except Exception as e:
+            print("[SOCKET.IO] Emit error:", e)
+
+        await asyncio.sleep(2)
+
+        
+
+            
+
+    
+
+
+
+
+
 
 
 
@@ -41,11 +127,32 @@ PROXY_WORK = []
 #     ])
 
 
+
+
+
+
+@app.get("/getprimarywork")
+def getprimarywork():
+    return PRIMARY_WORK
+
+
+
+@app.get("/getproxywork")
+def getsubwork():
+    return PROXY_WORK
+
+
+
+
+
+
+
+
+
+
 def open_docker_terminal(title, command):
     env = os.environ.copy()
 
-    # Prevent incompatible libraries inherited from Conda/Snap
-    # from interfering with the desktop terminal.
     for key in (
         "GTK_PATH",
         "GIO_MODULE_DIR",
@@ -66,7 +173,7 @@ def open_docker_terminal(title, command):
             "/usr/bin/gnome-terminal",
             "--window",
             f"--title={title}",
-            "--",
+               "--",
             "bash",
             "-lc",
             shell_script,
@@ -143,7 +250,8 @@ def assignprimary(typework : str,ipaddress : str):
             )
 
             PRIMARY_WORK.append({"typework":typework,"ip":ipaddress})
-                        
+
+
             return { "status": "success",
                      "message": "Terminal opened and Docker command launched",
                      "PRIMARY_WORK": PRIMARY_WORK}
@@ -179,70 +287,34 @@ def assignprimary(typework : str,ipaddress : str):
 
 
 
-@app.get("/subworkset/{subwork}")
-def assignsubwork(subwork : str):
+@app.get("/assignsubwork/type/{subwork}/ip/{ipadd}")
+def assignsubwork(subwork : str ,ipadd :str):
     if(len(PROXY_WORK)>0):
         return {f"status":"already working","working":{PROXY_WORK}}
-    # if(subwork == PRIMARY_WORK[0]):
-    #     return {"status":"fail","reason":"already running as primary it may conflict the primary work sorry!"}
-    servixA = ""
-    servixB = ""
-    if(subwork == "camera2"):
-        servixA = "primary-server2"
-        servixB = "primar-sender2"
-        docker_command1 = (
-                                f"docker run --name  {servixA} "
-                                "--network primaryapexnetwork "
-                                "-p 9992:9992 "
-                                "--restart unless-stopped "
-                                f"{servixA}"
-                            )
-        docker_command2 = (
-                        "echo \"$DISPLAY\"; "
-                        "xhost +local:docker; "
-                            )
+
+    
+    if(subwork == "security-camera"):
+        urlIp = f"http://{ipadd}:8880"
+        servixM = "model-one-proxy-one-analyzer"
+
         docker_command3 = (
-                                "docker run -it "
-                                    f"--name {servixB} "
-                                    "--network primaryapexnetwork "
-                                    "--device=/dev/video0:/dev/video0 "
-                                    '--group-add "$(getent group video | cut -d: -f3)" '
-                                    "--restart unless-stopped "
-                                    f"{servixB}"
-                                
-                            )
-                    
-                    
-        subprocess.Popen([
-                                "gnome-terminal",
-                                 "--title=Primary Sender",
-                                   "--",
-                                "bash", "-lc",
-                                docker_command1 + "; echo 'Container command finished'; exec bash"
-                            ])
-        time.sleep(5)
-        subprocess.Popen([
-                                        "gnome-terminal",
-                                         "--title=Primary Sender",
-                                           "--",
-                                        "bash", "-lc",
-                                        docker_command2 + "; echo 'Container command finished'; exec bash"
-                                    ])
-        time.sleep(5)
-        subprocess.Popen([
-                                                "gnome-terminal",
-                                                 "--title=Primary Sender",
-                                                   "--",
-                                                "bash", "-lc",
-                                                docker_command3 + "; echo 'Container command finished'; exec bash"
-                                            ])
-                            
-                    
-        PRIMARY_WORK.append(subwork)
+                        "docker run -it "
+                        f"--name {servixM} "
+                        f"-e SERVER={urlIp} "
+                        "-v $(pwd)/snapshots:/app/snapshots "
+                        f"--restart unless-stopped {servixM} "
+                    )
+        open_docker_terminal(
+                    "security-camera model-one-proxy-analyzer",
+                    docker_command3
+                    )
+        
+        PROXY_WORK.append({"typework":subwork,"ip":ipadd})
+
                     
         return { "status": "success",
                                 "message": "Terminal opened and Docker command launched",
-                                "PRIMARY_WORK": PROXY_WORK}
+                                "PROXY_WORK": PROXY_WORK}
 
     else:
         return {"status":"fail","reason":"not is list"}
@@ -250,7 +322,195 @@ def assignsubwork(subwork : str):
 
 
 
-    
+
+@app.get("/stopwork/typ/{worktyp}")
+def stopdocker(worktyp :str):
+    if(worktyp=="security-camera"):
+        serviceA = "model-one-server"
+        serviceB = "model-one-primary-camera"
+        serviceC = "model-one-primary-analyzer"
+
+        docker_command1 = (
+                                f"docker stop {serviceA} "
+                            )
+        docker_command2 = (
+                                       f"docker stop {serviceB} "
+                                   )
+        docker_command3 = (
+                                        f"docker stop {serviceC} "
+                                    )
+
+        open_docker_terminal(
+                        " stop security-camera model-one-server",
+                            docker_command1
+                    )
+        
+        
+        
+        open_docker_terminal(
+                        " stop security-camera model-one-primary-camera",
+                        docker_command2
+                    )
+        
+                    
+        
+        open_docker_terminal(
+                    "s stop ecurity-camera model-one-primary-analyzer",
+                    docker_command3
+                    )
+        
+        STOPED_WORKS.append({"typework":worktyp})
+
+        return {"success":True,"STOPED_WORKS":STOPED_WORKS}
+
+
+
+
+
+
+
+
+
+@app.get("/stopemergency/typ/{worktyp}")
+def stopforcedocker(worktyp :str):
+    if(worktyp=="security-camera"):
+        serviceC = "model-one-primary-analyzer"
+
+        docker_command3 = (
+                                        f"docker stop {serviceC} "
+                                    )
+        
+                    
+        
+        open_docker_terminal(
+                    " stop ecurity-camera model-one-primary-analyzer",
+                    docker_command3
+                    )
+        
+        STOPED_WORKS.append({"typework":worktyp})
+
+        return {"success":True}
+
+
+
+
+
+
+
+
+
+@app.get("/terminate/typ/{worktyp}")
+def terminatedocker(worktyp :str):
+    if(worktyp=="security-camera"):
+        serviceA = "model-one-server"
+        serviceB = "model-one-primary-camera"
+        serviceC = "model-one-primary-analyzer"
+
+        docker_command1 = (
+                                f"docker rm -f {serviceA} "
+                            )
+        docker_command2 = (
+                                       f"docker rm -f {serviceB} "
+                                   )
+        docker_command3 = (
+                                        f"docker rm -f {serviceC} "
+                                    )
+
+        open_docker_terminal(
+                        " terminate security-camera model-one-server",
+                            docker_command1
+                    )
+        
+        
+        
+        open_docker_terminal(
+                        " terminate security-camera model-one-primary-camera",
+                        docker_command2
+                    )
+        
+                    
+        
+        open_docker_terminal(
+                    " terminate security-camera model-one-primary-analyzer",
+                    docker_command3
+                    )
+        
+        PRIMARY_WORK.remove({"typework":worktyp})
+
+        return {"success":True,"TERMINATED_WORKS":True}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -315,6 +575,16 @@ def monitor_resources():
         )
 
         time.sleep(2)
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -419,7 +689,21 @@ def telemetry():
 
 
 
+@app.on_event("startup")
+async def startup_event():
+    print("[STARTUP] Apex-Edge Worker started")
 
+    # threading.Thread(
+    #     target=monitor_resources,
+    #     daemon=True
+    # ).start()
+
+    # threading.Thread(
+    #     target=send_telemetry,
+    #     daemon=True
+    # ).start()
+
+    asyncio.create_task(track_proxy_work())
 
 
 
@@ -436,10 +720,16 @@ if __name__ == "__main__":
         daemon=True
     )
 
+    # proxy_thread = threading.Thread(
+    #     target=track_proxy_work,
+    #     daemon=True
+    # )
+
     monitor_thread.start()
     telemetry_thread.start()
+    # proxy_thread.start()
     uvicorn.run(
-        app,
+        app_sio,
         host="0.0.0.0",
         port=5000
     )
