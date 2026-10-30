@@ -400,44 +400,71 @@ def stopforcedocker(worktyp :str):
 
 
 @app.get("/terminate/typ/{worktyp}")
-def terminatedocker(worktyp :str):
-    if(worktyp=="security-camera"):
-        serviceA = "model-one-server"
-        serviceB = "model-one-primary-camera"
-        serviceC = "model-one-primary-analyzer"
+def terminatedocker(worktyp: str):
 
-        docker_command1 = (
-                                f"docker rm -f {serviceA} "
-                            )
-        docker_command2 = (
-                                       f"docker rm -f {serviceB} "
-                                   )
-        docker_command3 = (
-                                        f"docker rm -f {serviceC} "
-                                    )
+    if worktyp == "security-camera":
 
-        open_docker_terminal(
-                        " terminate security-camera model-one-server",
-                            docker_command1
-                    )
-        
-        
-        
-        open_docker_terminal(
-                        " terminate security-camera model-one-primary-camera",
-                        docker_command2
-                    )
-        
-                    
-        
-        open_docker_terminal(
-                    " terminate security-camera model-one-primary-analyzer",
-                    docker_command3
-                    )
-        
-        PRIMARY_WORK.remove({"typework":worktyp})
+        containers = [
+            "model-one-server",
+            "model-one-primary-camera",
+            "model-one-primary-analyzer"
+        ]
 
-        return {"success":True,"TERMINATED_WORKS":True}
+        results = []
+
+        try:
+            for container in containers:
+
+                result = subprocess.run(
+                    ["docker", "rm", "-f", container],
+                    capture_output=True,
+                    text=True,
+                    timeout=15
+                )
+
+                print(f"Container: {container}")
+                print("Output:", result.stdout)
+                print("Error:", result.stderr)
+
+                if result.returncode != 0:
+                    # Treat an already-removed container as success.
+                    if "No such container" in result.stderr:
+                        results.append({
+                            "container": container,
+                            "status": "already removed"
+                        })
+                        continue
+
+                    raise Exception(result.stderr)
+
+                results.append({
+                    "container": container,
+                    "status": "terminated"
+                })
+
+            # Remove matching entries safely
+            PRIMARY_WORK[:] = [
+                item for item in PRIMARY_WORK
+                if item.get("typework") != worktyp
+            ]
+
+            return {
+                "success": True,
+                "TERMINATED_WORKS": True,
+                "results": results
+            }
+
+        except Exception as e:
+            print("TERMINATION ERROR:", str(e))
+            raise HTTPException(
+                status_code=500,
+                detail=str(e)
+            )
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unknown work type: {worktyp}"
+    )
 
 
 
