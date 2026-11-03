@@ -75,9 +75,22 @@ worker_status = {
 }
 
 
+
+
+
+
+
+
+
+
 PRIMARY_WORK = []
 PROXY_WORK = []
 STOPED_WORKS = []
+
+
+
+
+
 
 
 
@@ -133,13 +146,16 @@ async def track_proxy_work():
 
 @app.get("/getprimarywork")
 def getprimarywork():
-    return PRIMARY_WORK
+    return {"primary_work":PRIMARY_WORK}
 
 
 
 @app.get("/getproxywork")
 def getsubwork():
-    return PROXY_WORK
+    if len(PROXY_WORK) == 0:
+        return {"busy": False}
+
+    return {"busy": True}
 
 
 
@@ -287,6 +303,8 @@ def assignprimary(typework : str,ipaddress : str):
 
 
 
+
+
 @app.get("/assignsubwork/type/{subwork}/ip/{ipadd}")
 def assignsubwork(subwork : str ,ipadd :str):
     if(len(PROXY_WORK)>0):
@@ -371,25 +389,13 @@ def stopdocker(worktyp :str):
 
 
 
-@app.get("/stopemergency/typ/{worktyp}")
-def stopforcedocker(worktyp :str):
-    if(worktyp=="security-camera"):
-        serviceC = "model-one-primary-analyzer"
 
-        docker_command3 = (
-                                        f"docker stop {serviceC} "
-                                    )
-        
-                    
-        
-        open_docker_terminal(
-                    " stop ecurity-camera model-one-primary-analyzer",
-                    docker_command3
-                    )
-        
-        STOPED_WORKS.append({"typework":worktyp})
 
-        return {"success":True}
+
+
+
+
+
 
 
 
