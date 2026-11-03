@@ -61,7 +61,7 @@ async def disconnect(sid, reason=None):
 
 
 
-MASTER_IP = "10.72.126.241"
+MASTER_IP = "10.158.26.241"
 MASTER_PORT = 4220
 
 
@@ -108,9 +108,9 @@ async def track_proxy_work():
 
         try:
             await sio.emit("proxyworkdetected", payload)
-            print("[SOCKET.IO] Sent:", payload)
+            print("\n\nSconning proxy Sent:", payload)
         except Exception as e:
-            print("[SOCKET.IO] Emit error:", e)
+            print("\n[SOCKET.IO] Emit error:", e)
 
         await asyncio.sleep(2)
 
@@ -385,7 +385,25 @@ def stopdocker(worktyp :str):
 
 
 
+@app.get("/stopemergency/typ/{worktyp}")
+def stopforcedocker(worktyp :str):
+    if(worktyp=="security-camera"):
+        serviceC = "model-one-primary-analyzer"
 
+        docker_command3 = (
+                                        f"docker stop {serviceC} "
+                                    )
+       
+                   
+       
+        open_docker_terminal(
+                    " stop security-camera model-one-primary-analyzer",
+                    docker_command3
+                    )
+       
+        STOPED_WORKS.append({"typework":worktyp})
+
+        return {"success":True}
 
 
 
@@ -598,7 +616,7 @@ def monitor_resources():
         worker_status["workload"] = workload
         worker_status["health"] = health
 
-        print(
+        print("\n\n"
             f"[TELEMETRY] "
             f"CPU={cpu:.1f}% | "
             f"RAM={ram:.1f}% | "
@@ -639,13 +657,13 @@ def send_telemetry():
             if response.ok:
                 print("[MASTER] Telemetry sent successfully")
             else:
-                print(
+                print("\n\n"
                     f"[MASTER] Telemetry rejected: "
                     f"{response.status_code}"
                 )
 
         except requests.RequestException as e:
-            print(f"[MASTER] Connection failed: {e}")
+            print(f"[MASTER] Connection failed")
 
         time.sleep(2)
 
