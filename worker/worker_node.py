@@ -66,7 +66,7 @@ MASTER_PORT = 4220
 
 
 worker_status = {
-    "node": "sandeep-lap",
+    "node": "manu-lap",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,
@@ -99,7 +99,7 @@ STOPED_WORKS = []
 
 async def track_proxy_work():
     while True:
-        successrate = len(STOPED_WORKS) != 0
+        successrate = len(PROXY_WORK) != 0
 
         payload = {
             "success": successrate,
@@ -589,6 +589,7 @@ def determine_workload(cpu, ram, temperature):
 def monitor_resources():
     while True:
         cpu = psutil.cpu_percent(interval=1)
+        #cpu = 80
         ram = psutil.virtual_memory().percent
         temperature = get_temperature()
 
