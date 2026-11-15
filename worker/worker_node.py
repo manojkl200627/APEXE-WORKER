@@ -278,6 +278,70 @@ def assignprimary(typework : str,ipaddress : str):
                      "message": "Terminal opened and Docker command launched",
                      "PRIMARY_WORK": PRIMARY_WORK}
             
+        elif(typework=="security-class"):
+
+            urlIp = f"http://{ipaddress}:7770"
+            serviceA = "model-two-primary-server"
+            serviceB = "model-two-primary-camera"
+            serviceC = "model-two-primary-analyzer"
+
+            # docker_commond_null = (
+            #         "echo \"$DISPLAY\"; "
+            #         "xhost +local:docker; "
+            # )
+
+            docker_command1 = (
+                        f"docker run --name  {serviceA} "
+                        "-p 7770:7770 "
+                        "--restart unless-stopped "
+                        f"{serviceA} "
+                    )
+            docker_command2 = (
+                        "docker run -it "
+                        f"--name {serviceB} "
+                        f"-e SERVER={urlIp} "
+                        "--device=/dev/video0:/dev/video0 "
+                        "--restart unless-stopped "
+                        f"{serviceB} "
+            )
+            docker_command3 = (
+                "docker run -it "
+                f"--name {serviceC} "
+                f"-e SERVER={urlIp} "
+                f"--restart unless-stopped {serviceC} "
+            )
+            # subprocess.Popen([
+            #                     "gnome-terminal",
+            #                     "--title=start-up",
+            #                                  "--",
+            #                                 "bash", "-lc",
+            #                                 docker_commond_null + "; echo 'Container command finished'; exec bash"
+            #                             ])
+            open_docker_terminal(
+                "security-camera model-one-server",
+                    docker_command1
+            )
+
+            time.sleep(5)
+
+            open_docker_terminal(
+                "security-camera model-one-primary-camera",
+                docker_command2
+            )
+
+            time.sleep(5)
+
+            open_docker_terminal(
+            "security-camera model-one-primary-analyzer",
+            docker_command3
+            )
+
+            PRIMARY_WORK.append({"typework":typework,"ip":ipaddress})
+
+
+            return { "status": "success",
+                     "message": "Terminal opened and Docker command launched",
+                     "PRIMARY_WORK": PRIMARY_WORK}
         else:
             return {"status":"fail","reason":"not is list"}    
 
@@ -339,6 +403,28 @@ def assignsubwork(subwork : str ,ipadd :str):
         return { "status": "success",
                                 "message": "Terminal opened and Docker command launched",
                                 "PROXY_WORK": PROXY_WORK}
+
+    elif(subwork == "security-class"):
+        urlIp = f"http://{ipadd}:7770"
+        servixM = "model-two-proxy-one-analyzer"
+        
+        docker_command3 = (
+                                "docker run -it "
+                                f"--name {servixM} "
+                                f"-e SERVER={urlIp} "
+                                f"--restart unless-stopped {servixM} "
+                            )
+        open_docker_terminal(
+                            "security-class model-two-proxy-analyzer",
+                            docker_command3
+                            )
+                
+        PROXY_WORK.append({"typework":subwork,"ip":ipadd})
+        
+                            
+        return { "status": "success",
+                                        "message": "Terminal opened and Docker command launched",
+                                        "PROXY_WORK": PROXY_WORK}
 
     else:
         return {"status":"fail","reason":"not is list"}
