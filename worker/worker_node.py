@@ -710,7 +710,7 @@ def monitor_resources():
         worker_status["workload"] = workload
         worker_status["health"] = health
 
-        print("\n\n"
+        print(
             f"[TELEMETRY] "
             f"CPU={cpu:.1f}% | "
             f"RAM={ram:.1f}% | "
@@ -751,7 +751,7 @@ def send_telemetry():
             if response.ok:
                 print("[MASTER] Telemetry sent successfully")
             else:
-                print("\n\n"
+                print(
                     f"[MASTER] Telemetry rejected: "
                     f"{response.status_code}"
                 )
