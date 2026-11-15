@@ -61,7 +61,7 @@ async def disconnect(sid, reason=None):
 
 
 
-MASTER_IP = "10.130.152.241"
+MASTER_IP = "10.231.30.241"
 MASTER_PORT = 4220
 
 
@@ -843,10 +843,10 @@ if __name__ == "__main__":
         daemon=True
     )
 
-    # proxy_thread = threading.Thread(
-    #     target=track_proxy_work,
-    #     daemon=True
-    # )
+    proxy_thread = threading.Thread(
+        target=send_proxy_work,
+        daemon=True
+    )
 
     monitor_thread.start()
     telemetry_thread.start()
