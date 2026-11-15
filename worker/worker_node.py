@@ -850,7 +850,7 @@ if __name__ == "__main__":
 
     monitor_thread.start()
     telemetry_thread.start()
-    # proxy_thread.start()
+    proxy_thread.start()
     uvicorn.run(
         app_sio,
         host="0.0.0.0",
