@@ -61,7 +61,7 @@ async def disconnect(sid, reason=None):
 
 
 
-MASTER_IP = "10.158.26.241"
+MASTER_IP = "10.130.152.241"
 MASTER_PORT = 4220
 
 
@@ -97,26 +97,32 @@ STOPED_WORKS = []
 
 
 
-async def track_proxy_work():
-    while True:
-        successrate = len(PROXY_WORK) != 0
+# async def track_proxy_work():
+#     while True:
+#         successrate = len(PROXY_WORK) != 0
 
-        payload = {
-            "success": successrate,
-            "dataa": PROXY_WORK
-        }
+#         payload = {
+#             "success": successrate,
+#             "dataa": PROXY_WORK
+#         }
 
-        try:
-            await sio.emit("proxyworkdetected", payload)
-            print("\n\nSconning proxy Sent:", payload)
-        except Exception as e:
-            print("\n[SOCKET.IO] Emit error:", e)
+#         try:
+#             await sio.emit("proxyworkdetected", payload)
+#             print("\n\nSconning proxy Sent:", payload)
+#         except Exception as e:
+#             print("\n[SOCKET.IO] Emit error:", e)
 
-        await asyncio.sleep(2)
+#         await asyncio.sleep(2)
+
+
+
+
+
+
 
         
 
-            
+
 
     
 
@@ -667,6 +673,71 @@ def send_telemetry():
             print(f"[MASTER] Connection failed")
 
         time.sleep(2)
+
+
+
+
+
+
+
+
+
+
+async def track_proxy_work():
+    while True:
+
+        successrate = len(PROXY_WORK) != 0
+
+        payload = {
+            "success": successrate,
+            "node": worker_status["node"],
+            "primary_work":PRIMARY_WORK,
+            "proxy_detected": successrate,
+            "data": PROXY_WORK if successrate else []
+        }
+
+        try:
+            await sio.emit("proxyworkdetected", payload)
+
+            print("\n======= PROXY WORK STATUS =======")
+            print(payload)
+
+        except Exception as e:
+            print("[SOCKET.IO] Emit error:", e)
+
+        await asyncio.sleep(2)
+
+def send_proxy_work():
+
+    while True:
+        
+        try:
+            payload = {
+    "primary_rate": len(PRIMARY_WORK) != 0,
+    "node": worker_status["node"],
+    "proxy_detected": len(PROXY_WORK) > 0,
+    "data": PROXY_WORK.copy(),
+    "primary_data": PRIMARY_WORK.copy()
+}
+
+            response = requests.post(
+                f"http://{MASTER_IP}:{MASTER_PORT}/proxywork",
+                json=payload,
+                timeout=3
+            )
+
+            if response.ok:
+                print("[MASTER] Proxy work sent successfully")
+            else:
+                print(
+                    f"[MASTER] Proxy work rejected: "
+                    f"{response.status_code}"
+                )
+
+        except requests.RequestException:
+            print("[MASTER] Proxy connection failed")
+
+        time.sleep(1)
 
 
 
