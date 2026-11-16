@@ -66,7 +66,7 @@ MASTER_PORT = 4220
 
 
 worker_status = {
-    "node": "manu-lap",
+    "node": "Agent-Leo",
     "cpu": 0,
     "ram": 0,
     "temperature": 0,
@@ -342,6 +342,71 @@ def assignprimary(typework : str,ipaddress : str):
             return { "status": "success",
                      "message": "Terminal opened and Docker command launched",
                      "PRIMARY_WORK": PRIMARY_WORK}
+        elif(typework=="security-bank"):
+        
+                    urlIp = f"http://{ipaddress}:6660"
+                    serviceA = "model-three-primary-server"
+                    serviceB = "model-three-primary-camera"
+                    serviceC = "model-three-primary-analyzer"
+        
+                    # docker_commond_null = (
+                    #         "echo \"$DISPLAY\"; "
+                    #         "xhost +local:docker; "
+                    # )
+        
+                    docker_command1 = (
+                                f"docker run --name  {serviceA} "
+                                "-p 6660:6660 "
+                                "--restart unless-stopped "
+                                f"{serviceA} "
+                            )
+                    docker_command2 = (
+                                "docker run -it "
+                                f"--name {serviceB} "
+                                f"-e SERVER={urlIp} "
+                                "--device=/dev/video0:/dev/video0 "
+                                "--restart unless-stopped "
+                                f"{serviceB} "
+                    )
+                    docker_command3 = (
+                        "docker run -it "
+                        f"--name {serviceC} "
+                        f"-e SERVER={urlIp} "
+                        f"--restart unless-stopped {serviceC} "
+                    )
+                    # subprocess.Popen([
+                    #                     "gnome-terminal",
+                    #                     "--title=start-up",
+                    #                                  "--",
+                    #                                 "bash", "-lc",
+                    #                                 docker_commond_null + "; echo 'Container command finished'; exec bash"
+                    #                             ])
+                    open_docker_terminal(
+                        "security-camera model-one-server",
+                            docker_command1
+                    )
+        
+                    time.sleep(5)
+        
+                    open_docker_terminal(
+                        "security-camera model-one-primary-camera",
+                        docker_command2
+                    )
+        
+                    time.sleep(5)
+        
+                    open_docker_terminal(
+                    "security-camera model-one-primary-analyzer",
+                    docker_command3
+                    )
+        
+                    PRIMARY_WORK.append({"typework":typework,"ip":ipaddress})
+        
+        
+                    return { "status": "success",
+                             "message": "Terminal opened and Docker command launched",
+                             "PRIMARY_WORK": PRIMARY_WORK}
+                
         else:
             return {"status":"fail","reason":"not is list"}    
 
@@ -425,6 +490,27 @@ def assignsubwork(subwork : str ,ipadd :str):
         return { "status": "success",
                                         "message": "Terminal opened and Docker command launched",
                                         "PROXY_WORK": PROXY_WORK}
+    elif(subwork == "security-bank"):
+            urlIp = f"http://{ipadd}:6660"
+            servixM = "model-three-proxy-one-analyzer"
+            
+            docker_command3 = (
+                                    "docker run -it "
+                                    f"--name {servixM} "
+                                    f"-e SERVER={urlIp} "
+                                    f"--restart unless-stopped {servixM} "
+                                )
+            open_docker_terminal(
+                                "security-bank model-three-proxy-analyzer",
+                                docker_command3
+                                )
+                    
+            PROXY_WORK.append({"typework":subwork,"ip":ipadd})
+            
+                                
+            return { "status": "success",
+                                            "message": "Terminal opened and Docker command launched",
+                                            "PROXY_WORK": PROXY_WORK}
 
     else:
         return {"status":"fail","reason":"not is list"}
@@ -528,6 +614,12 @@ def terminatedocker(worktyp: str):
             "model-two-primary-server",
             "model-two-primary-analyzer",
             "model-two-primary-camera"
+        ]
+    elif worktyp == "security-bank":
+        containers = [
+            "model-three-primary-server",
+            "model-three-primary-analyzer",
+            "model-three-primary-camera"
         ]
     else:
         raise HTTPException(
@@ -681,8 +773,8 @@ def determine_workload(cpu, ram, temperature):
 
 def monitor_resources():
     while True:
-        cpu = psutil.cpu_percent(interval=1)
-        #cpu = 80
+        # cpu = psutil.cpu_percent(interval=1)
+        cpu = 80
         ram = psutil.virtual_memory().percent
         temperature = get_temperature()
 
